@@ -1,0 +1,44 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+
+const analyzeRouter = require('./routes/analyze');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// ── Middleware ─────────────────────────────────────────────────────────────
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// ── Serve static frontend ──────────────────────────────────────────────────
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
+
+// ── API Routes ─────────────────────────────────────────────────────────────
+app.use('/api', analyzeRouter);
+
+// ── Health Check ───────────────────────────────────────────────────────────
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+// ── Catch-all: serve frontend for any non-API route ───────────────────────
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'frontend', 'index.html'));
+});
+
+// ── Global Error Handler ───────────────────────────────────────────────────
+app.use((err, req, res, next) => {
+  console.error('[Server Error]', err);
+  const status = err.status || 500;
+  const message = err.message || 'An unexpected error occurred.';
+  res.status(status).json({ error: message });
+});
+
+// ── Start ──────────────────────────────────────────────────────────────────
+app.listen(PORT, () => {
+  console.log(`\n🚀 ResumeIQ server running at http://localhost:${PORT}`);
+  console.log(`   Health check: http://localhost:${PORT}/health\n`);
+});
