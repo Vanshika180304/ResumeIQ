@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 
 const analyzeRouter = require('./routes/analyze');
+const atsRouter = require('./routes/ats');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -18,6 +19,7 @@ app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 // ── API Routes ─────────────────────────────────────────────────────────────
 app.use('/api', analyzeRouter);
+app.use('/api', atsRouter);
 
 // ── Health Check ───────────────────────────────────────────────────────────
 app.get('/health', (req, res) => {

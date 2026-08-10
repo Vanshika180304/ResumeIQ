@@ -313,6 +313,298 @@ document.addEventListener('DOMContentLoaded', () => {
     window.scrollTo({ top: uploadSection.offsetTop, behavior: 'smooth' });
   });
 
+  // ── ATS Resume Checker ───────────────────────────────────────────────────
+  const atsForm = document.getElementById('ats-form');
+  const atsResumeInput = document.getElementById('ats-resume-input');
+  const atsSubmitBtn = document.getElementById('ats-submit-btn');
+
+  const atsDropZone = document.getElementById('ats-drop-zone');
+  const atsDropContent = document.getElementById('ats-drop-content');
+  const atsFileSelected = document.getElementById('ats-file-selected');
+  const atsFileName = document.getElementById('ats-file-name');
+  const atsFileSize = document.getElementById('ats-file-size');
+  const atsRemoveFileBtn = document.getElementById('ats-remove-file');
+
+  const atsErrorBanner = document.getElementById('ats-error-banner');
+  const atsErrorMessage = document.getElementById('ats-error-message');
+  const atsDismissErrorBtn = document.getElementById('ats-dismiss-error');
+
+  const atsUploadSection = document.getElementById('ats-upload-section');
+  const atsLoadingSection = document.getElementById('ats-loading-section');
+  const atsResultsSection = document.getElementById('ats-results-section');
+  const atsAnalyzeAgainBtn = document.getElementById('ats-analyze-again-btn');
+
+  function handleATSFile(file) {
+    if (!file) return;
+
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      showATSError('Please upload a PDF file.');
+      atsResumeInput.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showATSError('File is too large. Maximum size is 5 MB.');
+      atsResumeInput.value = '';
+      return;
+    }
+
+    hideATSError();
+    atsFileName.textContent = file.name;
+    atsFileSize.textContent = formatBytes(file.size);
+    atsDropContent.classList.add('hidden');
+    atsFileSelected.classList.remove('hidden');
+    atsSubmitBtn.disabled = false;
+  }
+
+  atsResumeInput.addEventListener('change', (e) => {
+    handleATSFile(e.target.files[0]);
+  });
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((evt) => {
+    atsDropZone.addEventListener(evt, preventDefaults, false);
+  });
+
+  ['dragenter', 'dragover'].forEach((evt) => {
+    atsDropZone.addEventListener(evt, () => atsDropZone.classList.add('drag-over'), false);
+  });
+  ['dragleave', 'drop'].forEach((evt) => {
+    atsDropZone.addEventListener(evt, () => atsDropZone.classList.remove('drag-over'), false);
+  });
+
+  atsDropZone.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    if (files.length > 0) {
+      atsResumeInput.files = files;
+      handleATSFile(files[0]);
+    }
+  });
+
+  atsRemoveFileBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    atsResumeInput.value = '';
+    atsFileSelected.classList.add('hidden');
+    atsDropContent.classList.remove('hidden');
+    atsSubmitBtn.disabled = true;
+  });
+
+  atsSubmitBtn.disabled = true; // init
+
+  function showATSError(msg) {
+    atsErrorMessage.textContent = msg;
+    atsErrorBanner.classList.remove('hidden');
+  }
+
+  function hideATSError() {
+    atsErrorBanner.classList.add('hidden');
+    atsErrorMessage.textContent = '';
+  }
+
+  atsDismissErrorBtn.addEventListener('click', hideATSError);
+
+  atsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideATSError();
+
+    const file = atsResumeInput.files[0];
+    if (!file) return showATSError('Please select a PDF resume.');
+
+    atsUploadSection.classList.add('hidden');
+    atsResultsSection.classList.add('hidden');
+    atsLoadingSection.classList.remove('hidden');
+
+    const formData = new FormData();
+    formData.append('resume', file);
+
+    try {
+      const response = await fetch('/api/ats', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Something went wrong on the server.');
+      }
+      renderATSResults(data);
+    } catch (err) {
+      atsLoadingSection.classList.add('hidden');
+      atsUploadSection.classList.remove('hidden');
+      showATSError(err.message || 'Network error. Please try again later.');
+    }
+  });
+
+  atsAnalyzeAgainBtn.addEventListener('click', () => {
+    atsResultsSection.classList.add('hidden');
+    atsUploadSection.classList.remove('hidden');
+    atsResumeInput.value = '';
+    atsFileSelected.classList.add('hidden');
+    atsDropContent.classList.remove('hidden');
+    atsSubmitBtn.disabled = true;
+    window.scrollTo({ top: atsUploadSection.offsetTop, behavior: 'smooth' });
+  });
+
+  function renderATSResults(ats) {
+    atsLoadingSection.classList.add('hidden');
+    atsResultsSection.classList.remove('hidden');
+    atsResultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Score Animation
+    const scoreNum = document.getElementById('ats-score-number');
+    const ringFill = document.getElementById('ats-score-ring-fill');
+    const gradeLabel = document.getElementById('ats-grade-label');
+    
+    const score = Math.max(0, Math.min(100, ats.atsScore || 0));
+    let currScore = 0;
+    const duration = 1500;
+    const interval = 20;
+    const step = (score / duration) * interval;
+    
+    const counter = setInterval(() => {
+      currScore += step;
+      if (currScore >= score) {
+        currScore = score;
+        clearInterval(counter);
+      }
+      scoreNum.textContent = Math.round(currScore);
+    }, interval);
+
+    const offset = 440 - (440 * score) / 100;
+    ringFill.style.strokeDashoffset = '440';
+    
+    let strokeColor = '#10b981'; // Green default
+    if (score >= 90) {
+      gradeLabel.textContent = ats.status || 'Excellent ATS Compatibility';
+      gradeLabel.style.color = '#34d399';
+    } else if (score >= 75) {
+      gradeLabel.textContent = ats.status || 'Good ATS Compatibility';
+      gradeLabel.style.color = '#34d399';
+    } else if (score >= 60) {
+      gradeLabel.textContent = ats.status || 'Needs Improvement';
+      gradeLabel.style.color = '#fbbf24';
+      strokeColor = '#f59e0b';
+    } else {
+      gradeLabel.textContent = ats.status || 'Poor ATS Compatibility';
+      gradeLabel.style.color = '#f87171';
+      strokeColor = '#ef4444';
+    }
+    
+    setTimeout(() => {
+      ringFill.style.strokeDashoffset = offset;
+      ringFill.style.stroke = strokeColor;
+    }, 100);
+
+    // Subscores
+    const subscoreList = document.getElementById('ats-subscore-list');
+    subscoreList.innerHTML = '';
+    const catScores = ats.categoryScores || {};
+    const subscoreData = [
+      { label: 'Structure', value: catScores.structure },
+      { label: 'Sections', value: catScores.sections },
+      { label: 'Skills', value: catScores.skills },
+      { label: 'Experience', value: catScores.experience },
+      { label: 'Education', value: catScores.education },
+      { label: 'Contact', value: catScores.contact },
+      { label: 'Readability', value: catScores.readability },
+      { label: 'Formatting', value: catScores.formatting }
+    ];
+
+    subscoreData.forEach(item => {
+      if (item.value === undefined) return;
+      const li = document.createElement('div');
+      li.className = 'subscore-item';
+      
+      let bgColor = '#4f46e5';
+      if (item.value >= 80) bgColor = '#10b981';
+      else if (item.value >= 60) bgColor = '#f59e0b';
+      else bgColor = '#ef4444';
+
+      li.innerHTML = `
+        <div class="subscore-label">${item.label}</div>
+        <div class="subscore-bar-bg">
+          <div class="subscore-bar-fill" style="width: 0%; background: ${bgColor};"></div>
+        </div>
+        <div class="subscore-value">${item.value}</div>
+      `;
+      subscoreList.appendChild(li);
+
+      setTimeout(() => {
+        li.querySelector('.subscore-bar-fill').style.width = `${item.value}%`;
+      }, 300);
+    });
+
+    // Sections
+    const sectionList = document.getElementById('ats-section-list');
+    sectionList.innerHTML = '';
+    if (ats.sections) {
+      const sectionLabels = {
+        summary: 'Professional Summary',
+        skills: 'Skills',
+        experience: 'Work Experience',
+        projects: 'Projects',
+        education: 'Education',
+        certifications: 'Certifications',
+        achievements: 'Achievements'
+      };
+      for (const [key, isPresent] of Object.entries(ats.sections)) {
+        const li = document.createElement('li');
+        li.className = 'ats-list-item';
+        const icon = isPresent ? '<span class="ats-icon-present">✓</span>' : '<span class="ats-icon-missing">✕</span>';
+        li.innerHTML = `${icon} <span>${sectionLabels[key] || key}</span>`;
+        sectionList.appendChild(li);
+      }
+    }
+
+    // Contact
+    const contactList = document.getElementById('ats-contact-list');
+    contactList.innerHTML = '';
+    if (ats.contactInformation) {
+      for (const [key, isPresent] of Object.entries(ats.contactInformation)) {
+        const li = document.createElement('li');
+        li.className = 'ats-list-item';
+        const icon = isPresent ? '<span class="ats-icon-present">✓</span>' : '<span class="ats-icon-missing">✕</span>';
+        li.innerHTML = `${icon} <span style="text-transform: capitalize;">${key}</span>`;
+        contactList.appendChild(li);
+      }
+    }
+
+    // Issues
+    const issueList = document.getElementById('ats-issue-list');
+    issueList.innerHTML = '';
+    const issues = ats.issues || [];
+    if (issues.length === 0) {
+      issueList.innerHTML = '<li class="ats-list-item"><span class="ats-icon-present">✓</span> No major formatting issues detected.</li>';
+    } else {
+      issues.forEach(issue => {
+        const li = document.createElement('li');
+        li.className = 'ats-list-item';
+        const sevIcon = issue.severity === 'high' ? '<span class="ats-icon-high">⚠️</span>' : '<span class="ats-icon-issue">⚠️</span>';
+        li.innerHTML = `
+          ${sevIcon} 
+          <div class="ats-issue-text">
+            <span class="ats-issue-desc">${issue.issue}</span>
+            <span class="ats-issue-rec">${issue.recommendation}</span>
+          </div>
+        `;
+        issueList.appendChild(li);
+      });
+    }
+
+    // Suggestions
+    const atsSuggestionsList = document.getElementById('ats-suggestion-list');
+    atsSuggestionsList.innerHTML = '';
+    const atsSuggestions = ats.suggestions || [];
+    if (atsSuggestions.length === 0) {
+      atsSuggestionsList.innerHTML = '<li class="ats-list-item">Your resume is well optimized for ATS systems!</li>';
+    } else {
+      atsSuggestions.forEach(sugg => {
+        const li = document.createElement('li');
+        li.className = 'ats-list-item';
+        li.innerHTML = `<span class="ats-icon-issue">💡</span> <span>${sugg}</span>`;
+        atsSuggestionsList.appendChild(li);
+      });
+    }
+  }
+
 });
 
 // ── Define SVG Gradients via JS to keep HTML clean ─────────────────────────

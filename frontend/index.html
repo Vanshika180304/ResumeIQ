@@ -307,6 +307,158 @@
         </p>
       </div>
     </section>
+
+    <!-- ══════════════════════════════════════════════════════════
+         ATS CHECKER UPLOAD FORM
+    ══════════════════════════════════════════════════════════ -->
+    <section class="upload-section" id="ats-upload-section" style="margin-top: 64px;">
+      <div class="section-container">
+        <div class="form-card">
+          <div class="form-header">
+            <h2>ATS Resume Checker</h2>
+            <p>Upload your resume to check its ATS compatibility and formatting.</p>
+          </div>
+
+          <!-- Error Banner -->
+          <div id="ats-error-banner" class="error-banner hidden" role="alert" aria-live="polite">
+            <span class="error-icon">⚠️</span>
+            <span id="ats-error-message" class="error-text"></span>
+            <button id="ats-dismiss-error" class="dismiss-btn" aria-label="Dismiss error">✕</button>
+          </div>
+
+          <form id="ats-form" novalidate>
+            <!-- Resume Upload -->
+            <div class="form-group">
+              <label for="ats-resume-input" class="form-label">
+                Resume <span class="required">*</span>
+                <span class="label-hint">PDF only · Max 5 MB</span>
+              </label>
+              <div class="file-drop-zone" id="ats-drop-zone">
+                <input
+                  type="file"
+                  id="ats-resume-input"
+                  name="resume"
+                  accept=".pdf,application/pdf"
+                  class="file-input"
+                  aria-label="Upload PDF resume for ATS check"
+                  required
+                />
+                <div class="drop-zone-content" id="ats-drop-content">
+                  <div class="upload-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M12 16V8M12 8l-3 3M12 8l3 3"/>
+                      <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1"/>
+                    </svg>
+                  </div>
+                  <p class="drop-title">Drop your PDF here</p>
+                  <p class="drop-subtitle">or <span class="drop-link">click to browse</span></p>
+                </div>
+                <div class="file-selected hidden" id="ats-file-selected">
+                  <div class="file-icon">📄</div>
+                  <div class="file-info">
+                    <span class="file-name" id="ats-file-name"></span>
+                    <span class="file-size" id="ats-file-size"></span>
+                  </div>
+                  <button type="button" class="remove-file" id="ats-remove-file" aria-label="Remove file">✕</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="submit-btn" id="ats-submit-btn">
+              <span class="btn-text">Check ATS Score</span>
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════
+         ATS LOADING STATE
+    ══════════════════════════════════════════════════════════ -->
+    <section class="loading-section hidden" id="ats-loading-section" aria-live="polite" aria-label="Checking ATS compatibility">
+      <div class="loading-card">
+        <div class="loader-ring">
+          <svg class="loader-svg" viewBox="0 0 100 100">
+            <circle class="loader-track" cx="50" cy="50" r="42" />
+            <circle class="loader-progress" cx="50" cy="50" r="42" />
+          </svg>
+          <div class="loader-emoji">🤖</div>
+        </div>
+        <h3 class="loading-title">Scanning for ATS Compatibility…</h3>
+        <p class="loading-subtitle">Evaluating structure, sections, and formatting readability</p>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════
+         ATS RESULTS SECTION
+    ══════════════════════════════════════════════════════════ -->
+    <section class="results-section hidden" id="ats-results-section" aria-live="polite">
+      <div class="section-container">
+        <div class="results-header">
+          <h2>Your ATS Analysis</h2>
+          <button class="analyze-again-btn" id="ats-analyze-again-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 013.51 15"/>
+            </svg>
+            Check Another
+          </button>
+        </div>
+
+        <div class="ats-score-container">
+          <div class="ats-main-score">
+            <div class="ats-score-ring-wrapper">
+              <svg class="ats-score-ring" viewBox="0 0 160 160" aria-hidden="true">
+                <circle class="ats-ring-track" cx="80" cy="80" r="70" />
+                <circle class="ats-ring-fill" id="ats-score-ring-fill" cx="80" cy="80" r="70" />
+              </svg>
+              <div class="ats-score-center">
+                <div class="ats-score-number" id="ats-score-number">0</div>
+                <div class="ats-score-label">/ 100</div>
+              </div>
+            </div>
+            <div class="ats-grade-label" id="ats-grade-label"></div>
+          </div>
+          
+          <div class="ats-subscores">
+            <h3>Category Scores</h3>
+            <div class="ats-subscore-list" id="ats-subscore-list"></div>
+          </div>
+        </div>
+
+        <div class="ats-layout-container">
+          <div class="ats-card">
+            <h3>Detected Sections</h3>
+            <ul class="ats-section-list" id="ats-section-list"></ul>
+          </div>
+          <div class="ats-card">
+            <h3>Contact Information</h3>
+            <ul class="ats-section-list" id="ats-contact-list"></ul>
+          </div>
+        </div>
+
+        <div class="ats-layout-container">
+          <div class="ats-card">
+            <div class="ats-card-header">
+              <h3>ATS Issues</h3>
+            </div>
+            <ul class="ats-issue-list" id="ats-issue-list"></ul>
+          </div>
+          
+          <div class="ats-card ats-suggestions-card">
+            <div class="ats-card-header">
+              <h3>Suggestions</h3>
+            </div>
+            <ul class="ats-suggestion-list" id="ats-suggestion-list"></ul>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">
