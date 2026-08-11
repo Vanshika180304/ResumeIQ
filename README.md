@@ -1,4 +1,4 @@
-# AI Resume Analyzer (ResumeIQ)
+# AI Resume Analyzer (CareerFit)
 
 A full-stack web application that allows users to upload a PDF resume and paste a job description. It uses OpenAI's API to analyze the match, highlight missing skills, and provide actionable suggestions.
 
