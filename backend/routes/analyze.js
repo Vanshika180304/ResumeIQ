@@ -14,16 +14,7 @@ const openai = new OpenAI({
 });
 
 // ── Multer: disk storage, PDF-only, 5 MB max ──────────────────────────────
-const uploadsDir = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `resume-${unique}.pdf`);
-  },
-});
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   if (file.mimetype === 'application/pdf') {
@@ -75,7 +66,7 @@ router.post(
     });
   },
   async (req, res) => {
-    const filePath = req.file ? req.file.path : null;
+    const filePath = null;
 
     try {
       // ── Validate inputs ──────────────────────────────────────────────────
@@ -94,7 +85,7 @@ router.post(
       // ── Extract text from PDF ────────────────────────────────────────────
       let resumeText;
       try {
-        const dataBuffer = fs.readFileSync(filePath);
+        const dataBuffer = req.file.buffer;
         const pdfData = await pdfParse(dataBuffer);
         resumeText = (pdfData.text || '').trim();
       } catch (parseErr) {
