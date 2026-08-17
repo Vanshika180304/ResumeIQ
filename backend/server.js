@@ -10,8 +10,10 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ── Middleware ─────────────────────────────────────────────────────────────
-// TODO: Restrict cors to specific frontend domain once known (e.g. { origin: 'https://my-frontend.vercel.app' })
-app.use(cors());
+app.use(cors({
+  origin: 'https://carrerfit.vercel.app',
+  methods: ['GET', 'POST'],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
