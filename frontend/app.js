@@ -1,3 +1,5 @@
+const API_BASE_URL = "https://careerfit-black.vercel.app";
+
 document.addEventListener('DOMContentLoaded', () => {
   // ── Elements ─────────────────────────────────────────────────────────────
   const form = document.getElementById('analyze-form');
@@ -168,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lsGenerate.className = 'ls-step active';
       }, 3500);
 
-      const response = await fetch('/api/analyze', {
+      const response = await fetch(`${API_BASE_URL}/api/analyze`, {
         method: 'POST',
         body: formData,
       });
@@ -417,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formData.append('resume', file);
 
     try {
-      const response = await fetch('/api/ats', {
+      const response = await fetch(`${API_BASE_URL}/api/ats`, {
         method: 'POST',
         body: formData,
       });
